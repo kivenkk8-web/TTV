@@ -169,7 +169,9 @@ aside h2{margin:0;padding:12px 14px;font-size:15px;display:flex;justify-content:
           <option value="categories/sports">體育</option><option value="categories/entertainment">綜藝娛樂</option><option value="categories/kids">兒童</option>
           <option value="categories/documentary">紀錄片</option><option value="categories/animation">動畫</option>
         </optgroup>
-        <optgroup label="依語言"><option value="languages/zho">中文</option></optgroup>
+        <optgroup label="依語言"><option value="languages/zho">中文</option><option value="languages/eng">英文</option><option value="languages/jpn">日文</option><option value="languages/kor">韓文</option></optgroup>
+        <optgroup label="更多"><option value="categories/general">綜合</option><option value="categories/lifestyle">生活</option><option value="categories/business">財經</option><option value="categories/culture">文化</option><option value="categories/series">影集</option><option value="categories/comedy">喜劇</option><option value="categories/travel">旅遊</option><option value="categories/weather">氣象</option></optgroup>
+        <optgroup label="全部"><option value="index">全球所有頻道（用上方篩選找）</option></optgroup>
       </select>
       <input id="tvQ" type="text" placeholder="篩選頻道名稱（例如 新聞、TVBS、NHK）">
       <button id="tvClose">關閉</button>
@@ -182,6 +184,7 @@ aside h2{margin:0;padding:12px 14px;font-size:15px;display:flex;justify-content:
   <div class="box">
     <div class="top">
       <input id="iaQ" type="text" placeholder="歌手或關鍵字（建議用英文，例如 jazz、blues、live concert）">
+      <select id="iaSort"><option value="downloads desc">熱門</option><option value="addeddate desc">最新上傳</option></select>
       <select id="iaKind"><option value="movies">影片</option><option value="audio">純音樂</option></select>
       <label style="font-size:13px"><input id="iaMusic" type="checkbox" checked> 限音樂／演唱會</label>
       <button id="iaGo">搜尋</button>
@@ -428,7 +431,7 @@ async function iaSearch(){
   const q=$('iaQ').value.trim(),kind=$('iaKind').value;
   let qs=(q?'('+q+') AND ':'')+'mediatype:('+kind+')';
   if($('iaMusic').checked)qs+=' AND subject:(music OR concert OR "music video" OR "live music")';
-  const p=new URLSearchParams({q:qs,rows:50,output:'json',sort:'downloads desc'});
+  const p=new URLSearchParams({q:qs,rows:50,output:'json',sort:$('iaSort').value});
   ['identifier','title','creator','year'].forEach(f=>p.append('fl[]',f));
   iaMsg('搜尋中…');
   let j;try{j=await(await fetch('https://archive.org/advancedsearch.php?'+p)).json();}catch(e){iaMsg('搜尋失敗，請檢查網路');return;}
@@ -467,7 +470,7 @@ $('iaClose').onclick=()=>$('iap').style.display='none';
 $('iap').addEventListener('click',e=>{if(e.target.id==='iap')$('iap').style.display='none';});
 $('iaGo').onclick=iaSearch;
 $('iaQ').addEventListener('keydown',e=>{if(e.key==='Enter')iaSearch();});
-$('iaKind').onchange=iaSearch;
+$('iaKind').onchange=iaSearch;$('iaSort').onchange=iaSearch;
 
 function togglePlay(){
   if(idx<0){if(list.length)playIndex(0);return;}
