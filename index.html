@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#0f0f0f;--panel:#1a1a1a;--panel2:#272727;--text:#f1f1f1;--sub:#aaa;--accent:#ff3d3d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft JhengHei",system-ui,sans-serif;height:100vh;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Microsoft JhengHei",system-ui,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column}
 header{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);flex-wrap:wrap}
 header h1{font-size:17px;margin:0 10px 0 0}
 button,select,input[type=text]{background:var(--panel2);color:var(--text);border:1px solid #3a3a3a;border-radius:8px;padding:7px 11px;font-size:14px;cursor:pointer}
@@ -89,6 +89,11 @@ aside h2{margin:0;padding:12px 14px;font-size:15px;display:flex;justify-content:
 #iaRes .nm{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #iaRes .meta{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #iaRes .msg{padding:20px;color:var(--sub);text-align:center}
+@media(orientation:landscape) and (max-height:520px){
+  header{padding:4px 8px;gap:4px}header h1,header input[type=text]{display:none}
+  header button{padding:4px 8px;font-size:12px}
+  aside{width:240px}#nowTitle{padding:4px 14px;font-size:14px}#bar{padding:2px 14px 6px}.row{margin-top:0}
+}
 @media(max-width:820px){main{flex-direction:column}aside{width:100%;height:38%;border-left:none}}
 </style>
 </head>
@@ -101,7 +106,7 @@ aside h2{margin:0;padding:12px 14px;font-size:15px;display:flex;justify-content:
   <button id="tvBtn">📺 電視直播</button>
   <button id="iaBtn">🎬 音樂影片</button>
   <button id="radioBtn">📻 電台</button>
-  <input id="yt" type="text" placeholder="貼上 YouTube 連結或電台串流網址後按 Enter">
+  <input id="yt" type="text" placeholder="貼上連結後按 Enter；輸入關鍵字（如 斗羅大陸）會開 YouTube 搜尋，找到後把連結貼回來">
   <button id="bgPip" title="切換分頁/視窗時，自動變成子母畫面繼續看">背景自動子母畫面</button>
   <input id="fileIn" type="file" accept="video/*,audio/*" multiple hidden>
   <input id="dirIn" type="file" webkitdirectory multiple hidden>
@@ -352,11 +357,13 @@ const FREE=[
     {type:'stream',title:'SomaFM Indie Pop Rocks',sub:'獨立流行搖滾',url:'https://ice1.somafm.com/indiepop-128-mp3'},
     {type:'stream',title:'Radio Paradise 主頻道',sub:'DJ 精選，搖滾、電子、世界音樂混合',url:'https://stream.radioparadise.com/aac-128'},
     {type:'stream',title:'KEXP 90.3 西雅圖',sub:'獨立音樂與現場演出',url:'https://kexp.streamguys1.com/kexp160.aac'}]},
+  {g:'動畫（官方 YouTube 頻道）',items:[
+    {type:'ytpl',title:'Tencent Video Animation 播放清單（含斗羅大陸系列）',sub:'官方頻道的清單，資料來自 2023 年文章，現在內容可能已變動',id:'PLxOs22nkVmnLznawIxsjwhVXijRg6P6ES'}]},
   {g:'YouTube 24 小時直播',items:[
     {type:'yt',title:'Lofi Girl — lofi hip hop radio',sub:'讀書／工作用 lofi 直播',id:'jfKfPfyJRdk'}]}
 ];
 function fAdd(it,play){
-  let ex=list.findIndex(x=>(it.type==='yt'?x.id===it.id:x.url===it.url)&&x.type===it.type);
+  let ex=list.findIndex(x=>(it.type==='stream'?x.url===it.url:x.id===it.id)&&x.type===it.type);
   if(ex<0){list.push({type:it.type,title:it.title,url:it.url,id:it.id});ex=list.length-1;save();render();}
   if(play){playIndex(ex);$('fch').style.display='none';}
 }
@@ -529,7 +536,13 @@ async function togglePip(){
       else alert('YouTube 項目不支援子母畫面（請改用瀏覽器本身的 YouTube 子母畫面）。');}catch(e){}
 }
 $('pip').onclick=togglePip;
-function toggleFs(){document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen();}
+async function toggleFs(){
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){await(document.exitFullscreen||document.webkitExitFullscreen).call(document);try{screen.orientation.unlock()}catch(e){}}
+    else if($('screen').requestFullscreen){await $('screen').requestFullscreen();try{if(v.videoWidth>=v.videoHeight)await screen.orientation.lock('landscape');}catch(e){}}
+    else if(v.webkitEnterFullscreen){v.webkitEnterFullscreen();}
+  }catch(e){}
+}
 $('fs').onclick=toggleFs;
 $('clear').onclick=()=>{if(!list.length||!confirm('清空播放清單？'))return;stopAll();list.forEach(i=>i.url&&URL.revokeObjectURL(i.url));list=[];idx=-1;$('nowTitle').textContent='尚未播放';$('hint').style.display='';save();render();};
 
@@ -558,7 +571,7 @@ $('yt').addEventListener('keydown',e=>{
   const t=e.target.value.trim();e.target.value='';
   if(/youtu/.test(t))addYT(t);
   else if(/^https?:\/\//i.test(t))addStream(t);
-  else alert('請貼 YouTube 連結，或 http 開頭的串流網址');
+  else window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(t),'_blank');
 });
 /* 拖放 */
 let dragN=0;
